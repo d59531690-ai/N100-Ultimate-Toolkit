@@ -1,15 +1,14 @@
 # N100 Ultimate Toolkit
 
-Android toolkit for the OnePlus Nord N100 (B2013).
+Starter Android app project for the OnePlus Nord N100 (B2013).
 
-Planned features:
-- Device and hardware information
-- ADB and Fastboot tools
-- Bootloader status checks
-- Firmware backup and restore
-- OxygenOS firmware support
-- Ubuntu Touch preparation
-- Magisk and root management
-- Automated Android APK builds using GitHub Actions
+## Included in this starter
+- Android app displaying device/build information.
+- GitHub Actions workflow to build a debug APK automatically.
+- A foundation for adding ADB/Fastboot guidance, firmware checks and Ubuntu Touch preparation.
 
-All firmware flashing operations must be verified for the exact device model.
+## Important
+This starter does **not** flash firmware, unlock the bootloader, install recovery, or root the phone. Those features need device-specific validation and explicit safety checks. Do not flash firmware unless the exact model/region and package have been verified.
+
+## Build
+Push this project to GitHub. The workflow at `.github/workflows/android.yml` builds the debug APK on every push to `main`. Download it from the Actions run's Artifacts section.
