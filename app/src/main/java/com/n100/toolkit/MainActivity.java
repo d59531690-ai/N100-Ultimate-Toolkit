@@ -1,148 +1,42 @@
 package com.n100.toolkit;
-
-import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.Intent;
-import android.hardware.usb.UsbDevice;
-import android.hardware.usb.UsbManager;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.graphics.Typeface;
-import android.graphics.Color;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.util.Map;
-
+import android.app.*;import android.content.*;import android.hardware.usb.*;import android.net.Uri;import android.os.*;import android.view.*;import android.widget.*;import java.io.*;import java.security.*;import java.util.*;import java.util.concurrent.*;import java.util.Map;
 public class MainActivity extends Activity {
-    private LinearLayout content;
-    private TextView usbResult, rootResult;
-    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        ScrollView scroll = new ScrollView(this);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(18), dp(18), dp(24));
-        content.setBackgroundColor(Color.rgb(246,248,251));
-        scroll.addView(content);
-        setContentView(scroll);
-
-        title("N100 Ultimate Toolkit");
-        subtitle("Version 4.0 • OnePlus Nord N100 BE2013 / bengal");
-
-        section("CONNECTED CONTROLLER");
-        info("Android device", Build.MANUFACTURER + " " + Build.MODEL);
-        info("Android version", Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");
-        info("Build fingerprint", Build.FINGERPRINT);
-
-        section("USB / OTG");
-        usbResult = info("USB devices", "Not scanned yet");
-        addButton("SCAN USB DEVICES", v -> scanUsb());
-
-        section("ROOT CHECK — CONTROLLER ONLY");
-        rootResult = info("Root status", "Not checked");
-        addButton("CHECK ROOT ACCESS", v -> checkRoot());
-
-        section("ADB — N100 ANDROID MODE");
-        paragraph("Run these copied commands in Termux on the Lenovo controller. Connect the N100 by USB, enable USB debugging and approve the computer. These commands read device properties and partition links; they do not write to the phone.");
-        addButton("COPY ADB DEVICE + PARTITION INVENTORY", v -> copy(
-            "echo '===== ADB DEVICES ====='\nadb devices -l\n" +
-            "echo '===== DEVICE IDENTITY ====='\nadb shell getprop ro.product.model\nadb shell getprop ro.product.device\nadb shell getprop ro.build.fingerprint\nadb shell getprop ro.build.version.release\nadb shell getprop ro.build.version.security_patch\n" +
-            "echo '===== BOOT / SLOT ====='\nadb shell getprop ro.boot.slot_suffix\nadb shell getprop ro.boot.flash.locked\nadb shell getprop ro.boot.verifiedbootstate\n" +
-            "echo '===== PARTITION LINKS ====='\nadb shell ls -l /dev/block/by-name\n" +
-            "echo '===== BLOCK DEVICES (READ-ONLY SYSFS) ====='\nadb shell 'for x in /sys/class/block/*; do [ -r $x/size ] && echo $x size=$(cat $x/size); done'\n"));
-        addButton("COPY ADB REBOOT TO BOOTLOADER", v -> copy("adb reboot bootloader"));
-
-        section("FASTBOOT — BOOTLOADER MODE");
-        paragraph("After the phone enters bootloader mode, run the following in Termux. getvar commands query the bootloader; they do not flash or erase anything.");
-        addButton("COPY FASTBOOT PARTITION INVENTORY", v -> copy(
-            "echo '===== FASTBOOT DEVICE ====='\nfastboot devices\n" +
-            "echo '===== BOOTLOADER / SLOT ====='\nfastboot getvar product\nfastboot getvar unlocked\nfastboot getvar secure\nfastboot getvar current-slot\nfastboot getvar slot-count\n" +
-            "echo '===== ALL BOOTLOADER VARIABLES ====='\nfastboot getvar all 2>&1\n"));
-        addButton("COPY SAFE REBOOT TO ANDROID", v -> copy("fastboot reboot"));
-
-        section("OTA PACKAGE — INSPECT / VERIFY");
-        paragraph("Previously inspected package on the Lenovo controller. The ZIP test and payload SHA-256 were consistent with the payload_properties.txt FILE_HASH. This does not independently prove the signing certificate's authenticity or guarantee that the package is safe to flash.");
-        info("OTA file", "OnePlusN100Oxygen_14.E.35_OTA_0350_all_2310092319_b70dad0213f54d0f.zip");
-        info("Package metadata", "OnePlusN100Oxygen_14.E.35_GLO_0350_2310092319 • pre-device OnePlusN100 • Android 11 • patch 2023-10-05");
-        info("ZIP SHA-256", "d890682b7b64d1b144ce7e69c539feaa43809b4c867004150eb137722a979e4d");
-        info("payload.bin SHA-256", "f15e980e6313f296313b155c67c84c9cd9e1df996d16cedac3a0fd8b733632e2");
-        addButton("COPY OTA ZIP INTEGRITY CHECK", v -> copy(
-            "FILE='/storage/emulated/0/Download/OnePlusN100Oxygen_14.E.35_OTA_0350_all_2310092319_b70dad0213f54d0f.zip'\n" +
-            "echo '===== FILE ====='\nls -lh \"$FILE\"\n" +
-            "echo '===== ZIP TEST ====='\nunzip -t \"$FILE\"\n" +
-            "echo '===== ZIP SHA256 ====='\nsha256sum \"$FILE\"\n" +
-            "echo '===== OTA METADATA ====='\nunzip -p \"$FILE\" META-INF/com/android/metadata\n" +
-            "echo '===== PAYLOAD PROPERTIES ====='\nunzip -p \"$FILE\" payload_properties.txt\n" +
-            "echo '===== PAYLOAD SHA256 ====='\nunzip -p \"$FILE\" payload.bin | sha256sum\n"));
-        addButton("OPEN UBUNTU TOUCH DEVICE PAGE", v -> openUrl("https://devices.ubuntu-touch.io/device/billie2/"));
-        addButton("OPEN EU OXYGENOS FIRMWARE SOURCE", v -> openUrl("https://onepluscommunityserver.com/list/Unbrick_Tools/OnePlus_Nord_N100/EU_BE83BA/Q/OnePlus_Nord_N100_EU_OxygenOS_10.5.2.zip"));
-
-        section("SAFETY / LIMITATIONS");
-        paragraph("This app is a command helper, not an ADB/Fastboot engine. It does not scan or connect to the phone by itself, does not create a complete GPT start-LBA map, and has no flash, erase, format, bootloader-unlock or partition-write buttons. The Lenovo controller's root access does not mean the N100 is rooted. Verify model, region, slot, image and checksum before any future manual flashing. Back up data first.");
-        scanUsb();
-    }
-
-    private void title(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(25);
-        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); t.setTextColor(Color.rgb(20,35,55)); content.addView(t);
-    }
-    private void subtitle(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(14); t.setTextColor(Color.DKGRAY);
-        t.setPadding(0,dp(4),0,dp(14)); content.addView(t);
-    }
-    private void section(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(13);
-        t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); t.setTextColor(Color.rgb(25,92,145));
-        t.setPadding(0,dp(18),0,dp(7)); content.addView(t);
-    }
-    private TextView info(String label, String value) {
-        TextView t = new TextView(this); t.setText(label + "\n" + value); t.setTextSize(14);
-        t.setTextColor(Color.rgb(35,45,55)); t.setPadding(dp(12),dp(9),dp(12),dp(9)); t.setBackgroundColor(Color.WHITE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(7); content.addView(t,lp); return t;
-    }
-    private void paragraph(String s) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(14);
-        t.setTextColor(Color.rgb(50,60,70)); t.setPadding(0,dp(2),0,dp(9)); content.addView(t);
-    }
-    private void addButton(String label, View.OnClickListener listener) {
-        Button b = new Button(this); b.setText(label); b.setOnClickListener(listener);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(7); content.addView(b,lp);
-    }
-    private void scanUsb() {
-        UsbManager manager=(UsbManager)getSystemService(Context.USB_SERVICE);
-        Map<String,UsbDevice> devices=manager.getDeviceList(); StringBuilder out=new StringBuilder();
-        if(devices.isEmpty()) out.append("No USB devices detected. Connect the N100 using a USB-OTG adapter.");
-        else for(UsbDevice d:devices.values()) out.append(d.getDeviceName()).append("\nVID: 0x")
-            .append(Integer.toHexString(d.getVendorId())).append(" PID: 0x").append(Integer.toHexString(d.getProductId()))
-            .append("\nClass: ").append(d.getDeviceClass()).append(" Interfaces: ").append(d.getInterfaceCount()).append("\n\n");
-        usbResult.setText("USB devices\n"+out);
-    }
-    private void checkRoot() {
-        try {
-            Process p=Runtime.getRuntime().exec(new String[]{"su","-c","id"});
-            BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String line=r.readLine(); int code=p.waitFor();
-            rootResult.setText(code==0 && line!=null && line.contains("uid=0") ? "Root available on this controller\n"+line : "Root not granted or unavailable on this controller");
-        } catch(Exception e) { rootResult.setText("Root check failed: "+e.getMessage()); }
-    }
-    private void copy(String value) {
-        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("N100 Toolkit commands",value));
-        Toast.makeText(this,"Commands copied. Paste into Termux.",Toast.LENGTH_LONG).show();
-    }
-    private void openUrl(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); }
-        catch(Exception e) { Toast.makeText(this,"Could not open link",Toast.LENGTH_SHORT).show(); }
-    }
+ LinearLayout page;TextView log,usb,root;EditText cmd,part;ExecutorService worker=Executors.newSingleThreadExecutor();String twrp="";static final String HASH="dbafe9b5c60b11c1f5f048a4be1237290a01a365ba8504276724346d2d5b0b91";static final int PICK=41,EXPORT=42;
+ int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
+ public void onCreate(Bundle b){super.onCreate(b);ScrollView sc=new ScrollView(this);page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(18),dp(18),dp(18),dp(24));page.setBackgroundColor(0xfff6f8fb);sc.addView(page);setContentView(sc);
+ title("N100 Ultimate Toolkit");sub("Version 5.0 • OnePlus Nord N100 BE2013 / bengal");
+ section("CONNECTED CONTROLLER");info("Android device",Build.MANUFACTURER+" "+Build.MODEL);info("Android version",Build.VERSION.RELEASE+" (SDK "+Build.VERSION.SDK_INT+")");info("Build fingerprint",Build.FINGERPRINT);
+ section("USB / ROOT");usb=info("USB devices","Not scanned yet");button("SCAN USB DEVICES",v->scan());root=info("Root status","Not checked");button("CHECK ROOT ACCESS",v->run("id"));
+ section("ADB TERMINAL — ROOT ON CONTROLLER");para("Commands run through the controller's su root shell using the installed Termux or Magisk ADB binary. Close Termux before using this terminal. For raw partition access the N100 must be in TWRP or rooted Android; normal Android ADB is not root.");
+ cmd=new EditText(this);cmd.setMinLines(3);cmd.setGravity(Gravity.TOP);cmd.setHint("Enter ADB command");page.addView(cmd);button("SEND COMMAND",v->send());button("COPY COMMAND",v->copy(cmd.getText().toString()));
+ button("ADB START SERVER + DEVICES",v->preset("adb start-server; adb devices -l"));button("ADB DEVICE INFORMATION",v->preset("adb devices -l; adb shell getprop ro.product.model; adb shell getprop ro.product.device; adb shell getprop ro.build.fingerprint; adb shell getprop ro.build.version.release; adb shell getprop ro.build.version.security_patch; adb shell getprop ro.boot.slot_suffix"));button("ADB PARTITION LINKS",v->preset("adb shell ls -l /dev/block/by-name"));button("ADB REBOOT TO BOOTLOADER",v->confirm("Reboot connected phone to bootloader?", "adb reboot bootloader"));button("ADB GET PARTITION SIZES",v->preset("adb shell 'for x in /sys/class/block/*; do [ -r $x/size ] && echo $x size=$(cat $x/size); done'"));
+ section("FASTBOOT");button("FASTBOOT DEVICE + INVENTORY",v->preset("fastboot devices; fastboot getvar product; fastboot getvar unlocked; fastboot getvar secure; fastboot getvar current-slot; fastboot getvar slot-count; fastboot getvar all 2>&1"));button("FASTBOOT REBOOT ANDROID",v->confirm("Reboot from bootloader to Android?","fastboot reboot"));
+ section("TWRP RECOVERY — SUPPLIED IMAGE");para("Select the TWRP image you uploaded earlier after copying it onto the controller. The expected file is for OnePlus Nord N100 / billie2 / Android 11. First use is temporary fastboot boot only; no recovery partition is written.");info("Expected TWRP SHA-256",HASH);button("SELECT TWRP IMAGE",v->pick());button("VERIFY TWRP IMAGE",v->verify());button("TEMPORARILY BOOT TWRP",v->bootTwrp());
+ section("PARTITION BACKUP — TWRP / ROOT ADB REQUIRED");para("Backups save to /sdcard/Download/N100-Backups on the controller. Check free space first. The firmware-set backup excludes userdata. The phone must be in TWRP and adb shell id must report uid=0.");
+ part=new EditText(this);part.setSingleLine(true);part.setText("boot_b");part.setHint("Partition name(s), comma separated");page.addView(part);button("BACK UP ONE PARTITION",v->backupOne());button("BACK UP SELECTED PARTITIONS",v->backupMany());button("BACK UP FIRMWARE SET (EXCLUDES USERDATA)",v->backupAll());
+ section("GPT PARTITION MAP / SCATTER-STYLE EXPORT");para("The N100 is Qualcomm/Bengal, not MediaTek. A MediaTek scatter file is not valid. This command exports a GPT manifest and marks unavailable start sectors instead of guessing.");button("GENERATE GPT PARTITION MANIFEST",v->preset("adb shell 'echo name,block,start_sector,size_sectors; for p in /dev/block/by-name/*; do n=$(basename $p); t=$(readlink -f $p); b=$(basename $t); s=/sys/class/block/$b; st=$(cat $s/start 2>/dev/null); z=$(cat $s/size 2>/dev/null); [ -n $st ] || st=UNAVAILABLE; [ -n $z ] || z=UNAVAILABLE; echo $n,$b,$st,$z; done'"));
+ section("RESTORE — EXPLICIT CONFIRMATION");para("Restore only images backed up from this exact phone and matching partition/slot. Requires TWRP root ADB. A wrong image or target can brick the phone.");button("RESTORE ONE PARTITION",v->restoreOne());button("RESTORE SELECTED PARTITIONS",v->restoreMany());button("FULL FIRMWARE RESTORE — SAFETY CHECK",v->confirm("Full automatic restore remains disabled until a complete GPT map and manifest are verified. Use individual restore only after checking every image.","echo Full restore disabled pending verified complete manifest"));
+ section("MAGISK ROOT WORKFLOW");para("Root on the controller does not root the N100. Patch the exact matching N100 boot image in the Magisk app on the N100, verify build fingerprint and active slot, and keep the original boot backup. Never flash an image from another build or region.");button("COPY MAGISK / SLOT CHECKS",v->copy("adb shell getprop ro.boot.slot_suffix; adb shell getprop ro.build.fingerprint; fastboot getvar current-slot; fastboot getvar product; fastboot getvar unlocked"));button("OPEN MAGISK APP",v->openMagisk());
+ section("LOGS / EXPORT");button("EXPORT ERROR / DIAGNOSTIC LOG TO TXT",v->exportLog());log=new TextView(this);log.setTextIsSelectable(true);log.setTextSize(12);log.setPadding(0,dp(12),0,dp(12));log.setBackgroundColor(0xffeeeeee);page.addView(log);append("v5.0 ready. Controller model and Android version detection retained unchanged.");scan();
+ }
+ void title(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(25);t.setTypeface(null,1);page.addView(t);}void sub(String s){TextView t=new TextView(this);t.setText(s);t.setPadding(0,dp(5),0,dp(15));page.addView(t);}void section(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(13);t.setTypeface(null,1);t.setTextColor(0xff195c91);t.setPadding(0,dp(18),0,dp(7));page.addView(t);}TextView info(String a,String b){TextView t=new TextView(this);t.setText(a+"\n"+b);t.setPadding(dp(12),dp(9),dp(12),dp(9));t.setBackgroundColor(-1);page.addView(t);return t;}void para(String s){TextView t=new TextView(this);t.setText(s);t.setPadding(0,dp(3),0,dp(9));page.addView(t);}void button(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setOnClickListener(l);page.addView(b);}
+ void append(String s){runOnUiThread(()->{if(log!=null)log.append("\n"+new Date()+"\n"+s+"\n");});}String prefix(){return "export PATH=/data/data/com.termux/files/usr/bin:/system/xbin:/system/bin:$PATH; ";}
+ void run(String c){worker.execute(()->{try{Process p=Runtime.getRuntime().exec(new String[]{"su","-c",prefix()+c});BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream()));StringBuilder o=new StringBuilder();String l;while((l=r.readLine())!=null)o.append(l).append('\n');int x=p.waitFor();append("$ "+c+"\n"+o+"exit="+x);}catch(Exception e){append("ERROR "+e);}});}
+ void send(){String s=cmd.getText().toString().trim();if(s.isEmpty())return;if(s.contains("fastboot flash")||s.contains("fastboot erase")||s.contains("of=/dev/block")){confirm("This command can overwrite a partition. Verify exact model, partition, slot and backup.",s);return;}run(s);}void preset(String s){cmd.setText(s);copy(s);}void copy(String s){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("N100 Toolkit",s));Toast.makeText(this,"Copied",Toast.LENGTH_SHORT).show();}
+ void confirm(String m,String c){new AlertDialog.Builder(this).setTitle("Confirm operation").setMessage(m).setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{cmd.setText(c);run(c);}).show();}
+ void scan(){UsbManager m=(UsbManager)getSystemService(USB_SERVICE);Map<String,UsbDevice> ds=m.getDeviceList();StringBuilder s=new StringBuilder();if(ds.isEmpty())s.append("No USB devices detected");for(UsbDevice d:ds.values())s.append(d.getDeviceName()).append(" VID=0x").append(Integer.toHexString(d.getVendorId())).append(" PID=0x").append(Integer.toHexString(d.getProductId())).append('\n');usb.setText("USB devices\n"+s);}
+ void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}
+ protected void onActivityResult(int q,int r,Intent d){super.onActivityResult(q,r,d);if(r!=RESULT_OK||d==null)return;if(q==PICK)worker.execute(()->{try{File f=new File(getExternalFilesDir(null),"twrp-n100.img");InputStream in=getContentResolver().openInputStream(d.getData());FileOutputStream o=new FileOutputStream(f);byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);in.close();o.close();twrp=f.getAbsolutePath();append("TWRP selected: "+twrp+" SHA256="+hash(f));}catch(Exception e){append("TWRP selection error "+e);}});if(q==EXPORT)try{OutputStream o=getContentResolver().openOutputStream(d.getData());o.write((log==null?"":log.getText().toString()).getBytes("UTF-8"));o.close();}catch(Exception e){append("Export failed "+e);}}
+ String hash(File f)throws Exception{MessageDigest md=MessageDigest.getInstance("SHA-256");InputStream i=new FileInputStream(f);byte[] b=new byte[65536];int n;while((n=i.read(b))>0)md.update(b,0,n);i.close();StringBuilder s=new StringBuilder();for(byte x:md.digest())s.append(String.format("%02x",x));return s.toString();}
+ void verify(){if(twrp.isEmpty()){append("Select TWRP image first");return;}try{String h=hash(new File(twrp));append("TWRP SHA256 "+h+(HASH.equals(h)?" MATCH":" MISMATCH — do not boot"));}catch(Exception e){append(e.toString());}}
+ void bootTwrp(){try{if(twrp.isEmpty()||!HASH.equals(hash(new File(twrp)))){append("TWRP image missing or hash mismatch; boot cancelled");return;}confirm("Temporary boot only; phone must be in Fastboot. This does not flash recovery.", "fastboot boot "+twrp);}catch(Exception e){append(e.toString());}}
+ String safe(String p){if(!p.matches("[A-Za-z0-9_]+"))throw new IllegalArgumentException("Invalid partition name");return p;}
+ void backupOne(){try{String p=safe(part.getText().toString().trim());run("mkdir -p /sdcard/Download/N100-Backups && adb shell id && adb exec-out dd if=/dev/block/by-name/"+p+" bs=4M 2>/dev/null > /sdcard/Download/N100-Backups/"+p+".img && sha256sum /sdcard/Download/N100-Backups/"+p+".img");}catch(Exception e){append(e.toString());}}
+ void backupMany(){try{StringBuilder c=new StringBuilder("mkdir -p /sdcard/Download/N100-Backups && adb shell id && ");for(String z:part.getText().toString().split(",")){String p=safe(z.trim());c.append("adb exec-out dd if=/dev/block/by-name/").append(p).append(" bs=4M 2>/dev/null > /sdcard/Download/N100-Backups/").append(p).append(".img && ");}c.append("sha256sum /sdcard/Download/N100-Backups/*.img");confirm("Backup selected partitions from TWRP/root ADB. Ensure uid=0 and sufficient storage.",c.toString());}catch(Exception e){append(e.toString());}}
+ void backupAll(){String c="mkdir -p /sdcard/Download/N100-Backups && adb shell id && for p in $(adb shell 'ls /dev/block/by-name' | tr -d '\\r'); do [ \"$p\" = userdata ] && continue; adb exec-out dd if=/dev/block/by-name/$p bs=4M 2>/dev/null > /sdcard/Download/N100-Backups/$p.img || exit 1; done; sha256sum /sdcard/Download/N100-Backups/*.img";confirm("Back up every detected partition except userdata. This may need many GB. Ensure TWRP root ADB and enough space.",c);}
+ void restoreOne(){try{String p=safe(part.getText().toString().trim());String c="adb shell id && adb push /sdcard/Download/N100-Backups/"+p+".img /tmp/"+p+".img && adb shell 'dd if=/tmp/"+p+".img of=/dev/block/by-name/"+p+" bs=4M conv=fsync'";confirm("DESTRUCTIVE restore of "+p+". Verify backup checksum and exact phone/slot.",c);}catch(Exception e){append(e.toString());}}
+ void restoreMany(){try{StringBuilder c=new StringBuilder("adb shell id && ");for(String z:part.getText().toString().split(",")){String p=safe(z.trim());c.append("adb push /sdcard/Download/N100-Backups/").append(p).append(".img /tmp/").append(p).append(".img && adb shell 'dd if=/tmp/").append(p).append(".img of=/dev/block/by-name/").append(p).append(" bs=4M conv=fsync' && ");}confirm("DESTRUCTIVE restore of all selected partitions. Verify every image and slot.",c.toString());}catch(Exception e){append(e.toString());}}
+ void openMagisk(){Intent i=getPackageManager().getLaunchIntentForPackage("com.topjohnwu.magisk");if(i!=null)startActivity(i);else append("Magisk app not found on controller. Install/patch on the N100 using its Magisk app.");}
+ void exportLog(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("text/plain");i.putExtra(Intent.EXTRA_TITLE,"N100-Toolkit-error-log.txt");startActivityForResult(i,EXPORT);}
+ protected void onDestroy(){super.onDestroy();worker.shutdownNow();}
 }
