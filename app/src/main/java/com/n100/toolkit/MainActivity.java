@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
             "echo '===== DEVICE IDENTITY ====='\nadb shell getprop ro.product.model\nadb shell getprop ro.product.device\nadb shell getprop ro.build.fingerprint\nadb shell getprop ro.build.version.release\nadb shell getprop ro.build.version.security_patch\n" +
             "echo '===== BOOT / SLOT ====='\nadb shell getprop ro.boot.slot_suffix\nadb shell getprop ro.boot.flash.locked\nadb shell getprop ro.boot.verifiedbootstate\n" +
             "echo '===== PARTITION LINKS ====='\nadb shell ls -l /dev/block/by-name\n" +
-            "echo '===== BLOCK DEVICES (READ-ONLY SYSFS) ====='\nadb shell 'for x in /sys/class/block/*; do [ -r \\$x/size ] && echo \\$x size=\\$(cat \\$x/size); done'\n"));
+            "echo '===== BLOCK DEVICES (READ-ONLY SYSFS) ====='\nadb shell 'for x in /sys/class/block/*; do [ -r $x/size ] && echo $x size=$(cat $x/size); done'\n"));
         addButton("COPY ADB REBOOT TO BOOTLOADER", v -> copy("adb reboot bootloader"));
 
         section("FASTBOOT — BOOTLOADER MODE");
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         t.setPadding(0,dp(18),0,dp(7)); content.addView(t);
     }
     private TextView info(String label, String value) {
-        TextView t = new TextView(this); t.setText(label + "\\n" + value); t.setTextSize(14);
+        TextView t = new TextView(this); t.setText(label + "\n" + value); t.setTextSize(14);
         t.setTextColor(Color.rgb(35,45,55)); t.setPadding(dp(12),dp(9),dp(12),dp(9)); t.setBackgroundColor(Color.WHITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=dp(7); content.addView(t,lp); return t;
     }
@@ -123,17 +123,17 @@ public class MainActivity extends Activity {
         UsbManager manager=(UsbManager)getSystemService(Context.USB_SERVICE);
         Map<String,UsbDevice> devices=manager.getDeviceList(); StringBuilder out=new StringBuilder();
         if(devices.isEmpty()) out.append("No USB devices detected. Connect the N100 using a USB-OTG adapter.");
-        else for(UsbDevice d:devices.values()) out.append(d.getDeviceName()).append("\\nVID: 0x")
+        else for(UsbDevice d:devices.values()) out.append(d.getDeviceName()).append("\nVID: 0x")
             .append(Integer.toHexString(d.getVendorId())).append(" PID: 0x").append(Integer.toHexString(d.getProductId()))
-            .append("\\nClass: ").append(d.getDeviceClass()).append(" Interfaces: ").append(d.getInterfaceCount()).append("\\n\\n");
-        usbResult.setText("USB devices\\n"+out);
+            .append("\nClass: ").append(d.getDeviceClass()).append(" Interfaces: ").append(d.getInterfaceCount()).append("\n\n");
+        usbResult.setText("USB devices\n"+out);
     }
     private void checkRoot() {
         try {
             Process p=Runtime.getRuntime().exec(new String[]{"su","-c","id"});
             BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream()));
             String line=r.readLine(); int code=p.waitFor();
-            rootResult.setText(code==0 && line!=null && line.contains("uid=0") ? "Root available on this controller\\n"+line : "Root not granted or unavailable on this controller");
+            rootResult.setText(code==0 && line!=null && line.contains("uid=0") ? "Root available on this controller\n"+line : "Root not granted or unavailable on this controller");
         } catch(Exception e) { rootResult.setText("Root check failed: "+e.getMessage()); }
     }
     private void copy(String value) {
