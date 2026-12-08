@@ -79,12 +79,12 @@ public class MainActivity extends Activity {
         info("payload.bin SHA-256", "f15e980e6313f296313b155c67c84c9cd9e1df996d16cedac3a0fd8b733632e2");
         addButton("COPY OTA ZIP INTEGRITY CHECK", v -> copy(
             "FILE='/storage/emulated/0/Download/OnePlusN100Oxygen_14.E.35_OTA_0350_all_2310092319_b70dad0213f54d0f.zip'\n" +
-            "echo '===== FILE ====='\nls -lh \\"$FILE\\"\n" +
-            "echo '===== ZIP TEST ====='\nunzip -t \\"$FILE\\"\n" +
-            "echo '===== ZIP SHA256 ====='\nsha256sum \\"$FILE\\"\n" +
-            "echo '===== OTA METADATA ====='\nunzip -p \\"$FILE\\" META-INF/com/android/metadata\n" +
-            "echo '===== PAYLOAD PROPERTIES ====='\nunzip -p \\"$FILE\\" payload_properties.txt\n" +
-            "echo '===== PAYLOAD SHA256 ====='\nunzip -p \\"$FILE\\" payload.bin | sha256sum\n"));
+            "echo '===== FILE ====='\nls -lh \"$FILE\"\n" +
+            "echo '===== ZIP TEST ====='\nunzip -t \"$FILE\"\n" +
+            "echo '===== ZIP SHA256 ====='\nsha256sum \"$FILE\"\n" +
+            "echo '===== OTA METADATA ====='\nunzip -p \"$FILE\" META-INF/com/android/metadata\n" +
+            "echo '===== PAYLOAD PROPERTIES ====='\nunzip -p \"$FILE\" payload_properties.txt\n" +
+            "echo '===== PAYLOAD SHA256 ====='\nunzip -p \"$FILE\" payload.bin | sha256sum\n"));
         addButton("OPEN UBUNTU TOUCH DEVICE PAGE", v -> openUrl("https://devices.ubuntu-touch.io/device/billie2/"));
         addButton("OPEN EU OXYGENOS FIRMWARE SOURCE", v -> openUrl("https://onepluscommunityserver.com/list/Unbrick_Tools/OnePlus_Nord_N100/EU_BE83BA/Q/OnePlus_Nord_N100_EU_OxygenOS_10.5.2.zip"));
 
