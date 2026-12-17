@@ -114,7 +114,7 @@ public class SdCardManagerActivity extends Activity {
         return "set -eu\n" +
             "LOG='/sdcard/Download/N100-SD-format-log.txt'\n" +
             "mkdir -p /sdcard/Download\n" +
-            "exec > >(tee -a \"$LOG\") 2>&1\n" +
+            "exec > \"$LOG\" 2>&1\n" +
             "echo '===== N100 SD FORMAT DIAGNOSTIC START ====='\n" +
             "date\n" +
             "echo 'ROOT:'; id\n" +
