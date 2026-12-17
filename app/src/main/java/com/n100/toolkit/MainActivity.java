@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         title("N100 Ultimate Toolkit");
-        subtitle("Version 8.0 • OnePlus Nord N100 BE2013 / bengal");
+        subtitle("Version 9.0 • OnePlus Nord N100 BE2013 / bengal");
 
         section("CONNECTED CONTROLLER");
         info("Android device", Build.MANUFACTURER + " " + Build.MODEL);
@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         addButton("SCAN USB DEVICES", v -> scanUsb());
 
         section("EXTERNAL SD CARD");
-        paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a verified FAT32 format action and a SAF folder browser/deleter.");
+        paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a Termux command generator for verified FAT32 formatting and deletion of one explicitly named SD-card folder.");
         addButton("OPEN SD CARD MANAGER", v -> {
             try { startActivity(new Intent(this, SdCardManagerActivity.class)); }
             catch (Exception e) { ToolkitApplication.logEvent(this, "SD Card Manager launch failed.", e); Toast.makeText(this, "SD Card Manager launch failed: " + e, Toast.LENGTH_LONG).show(); }
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
         StringBuilder report = new StringBuilder();
         report.append("N100 Ultimate Toolkit diagnostic/error log\n");
         report.append("Generated: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", java.util.Locale.US).format(new java.util.Date())).append("\n");
-        report.append("App: N100 Ultimate Toolkit 8.0 (versionCode 8)\n");
+        report.append("App: N100 Ultimate Toolkit 9.0 (versionCode 9)\n");
         report.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
         report.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
         report.append("Fingerprint: ").append(Build.FINGERPRINT).append("\n\n");
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
             report.append("No uncaught crash has been captured by this app yet.\n");
         }
         report.append("\n===== NOTES =====\n");
-        report.append("This export contains app-captured uncaught exceptions, caught operation errors, Termux service launch failures, and basic device information. Termux shell output is separately saved to /sdcard/Download/N100-SD-format-log.txt when the supplied format script runs. It does not include unrestricted system logcat.\n");
+        report.append("This export contains app-captured uncaught exceptions, caught operation errors, Termux service launch failures, and basic device information. Termux format output is saved to ~/N100-SD-format-log.txt and folder deletion output to ~/N100-SD-delete-log.txt. It does not include unrestricted system logcat.\n");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/plain");
