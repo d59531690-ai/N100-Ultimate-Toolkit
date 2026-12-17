@@ -52,7 +52,16 @@ public class SdCardManagerActivity extends Activity {
         status = text("Status: not checked");
 
         button("CHECK ROOT / TERMUX / SD CARD", v -> checkEnvironment());
-        button("COPY TERMUX SETUP COMMANDS", v -> copyCommands("mkdir -p ~/.termux\ntouch ~/.termux/termux.properties\ngrep -q '^allow-external-apps=true
+        button("COPY TERMUX SETUP COMMANDS", v -> copyCommands(
+            "mkdir -p ~/.termux\n" +
+            "touch ~/.termux/termux.properties\n" +
+            "echo allow-external-apps=true >> ~/.termux/termux.properties\n" +
+            "termux-reload-settings\n" +
+            "termux-setup-storage\n"));
+        button("COPY SD CARD FORMAT SCRIPT FOR TERMUX", v -> copyCommands(
+            "cat > ~/n100_sd_format.sh <<'N100_SD_SCRIPT'\n" + formatScript() +
+            "N100_SD_SCRIPT\nchmod 700 ~/n100_sd_format.sh\n" +
+            "echo Review the script, then run: su -c bash ~/n100_sd_format.sh\n"));
         button("FORMAT EXTERNAL SD CARD — FAT32", v -> confirmFormat());
         button("BROWSE / DELETE SD CARD FOLDERS", v -> chooseCardTree());
         button("RUN FORMAT COMMAND THROUGH TERMUX", v -> confirmTermuxFormat());
