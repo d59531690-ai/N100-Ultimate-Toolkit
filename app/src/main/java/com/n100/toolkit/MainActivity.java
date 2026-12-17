@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         title("N100 Ultimate Toolkit");
-        subtitle("Version 4.0 • OnePlus Nord N100 BE2013 / bengal");
+        subtitle("Version 7.0 • OnePlus Nord N100 BE2013 / bengal");
 
         section("CONNECTED CONTROLLER");
         info("Android device", Build.MANUFACTURER + " " + Build.MODEL);
@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
 
         section("EXTERNAL SD CARD");
         paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a verified FAT32 format action and a SAF folder browser/deleter.");
-        addButton("OPEN SD CARD MANAGER", v -> startActivity(new Intent(this, SdCardManagerActivity.class)));
+        addButton("OPEN SD CARD MANAGER", v -> {\n            try { startActivity(new Intent(this, SdCardManagerActivity.class)); }\n            catch (Exception e) { Toast.makeText(this, "SD Card Manager launch failed: " + e, Toast.LENGTH_LONG).show(); }\n        });\n        addButton("EXPORT ERROR LOG (.TXT) TO PICKED LOCATION", v -> exportErrorLog());
 
         section("ROOT CHECK — CONTROLLER ONLY");
         rootResult = info("Root status", "Not checked");
@@ -95,6 +95,56 @@ public class MainActivity extends Activity {
         section("SAFETY / LIMITATIONS");
         paragraph("This app is a command helper, not an ADB/Fastboot engine. It does not scan or connect to the phone by itself, does not create a complete GPT start-LBA map, and has no flash, erase, format, bootloader-unlock or partition-write buttons. The Lenovo controller's root access does not mean the N100 is rooted. Verify model, region, slot, image and checksum before any future manual flashing. Back up data first.");
         scanUsb();
+    }
+
+    private void exportErrorLog() {
+        StringBuilder report = new StringBuilder();
+        report.append("N100 Ultimate Toolkit diagnostic/error log\\n");
+        report.append("Generated: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", java.util.Locale.US).format(new java.util.Date())).append("\\n");
+        report.append("App: N100 Ultimate Toolkit 7.0 (versionCode 7)\\n");
+        report.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\\n");
+        report.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\\n");
+        report.append("Fingerprint: ").append(Build.FINGERPRINT).append("\\n\\n");
+        File crashFile = new File(getFilesDir(), "toolkit_error_log.txt");
+        report.append("===== STORED CRASH LOG =====\\n");
+        if (crashFile.exists()) {
+            try (FileInputStream in = new FileInputStream(crashFile);
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                report.append(out.toString("UTF-8"));
+            } catch (Exception e) {
+                report.append("Unable to read crash log: ").append(e).append("\\n");
+            }
+        } else {
+            report.append("No uncaught crash has been captured by this app yet.\\n");
+        }
+        report.append("\\n===== NOTES =====\\n");
+        report.append("This export contains app-captured uncaught exceptions and basic device information. It does not include unrestricted system logcat.\\n");
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, "N100-Toolkit-error-log.txt");
+        exportText = report.toString();
+        try { startActivityForResult(intent, REQUEST_EXPORT_LOG); }
+        catch (Exception e) { Toast.makeText(this, "Could not open save picker: " + e, Toast.LENGTH_LONG).show(); }
+    }
+
+    private String exportText;
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_EXPORT_LOG && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (out == null) throw new IOException("Destination could not be opened");
+                out.write((exportText == null ? "No report data." : exportText).getBytes("UTF-8"));
+                out.flush();
+                Toast.makeText(this, "Error log TXT saved.", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Log export failed: " + e, Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void title(String s) {
