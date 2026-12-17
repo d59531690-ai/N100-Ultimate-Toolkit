@@ -168,6 +168,7 @@ public class SdCardManagerActivity extends Activity {
         status.setText("Formatting… root check, identity validation, unmount, FAT32 format, remount.");
         new Thread(() -> {
             String result = runRoot(formatScript());
+            result += "\n===== SAVED FORMAT LOG =====\n" + runRoot("cat /sdcard/Download/N100-SD-format-log.txt 2>/dev/null || true");
             runOnUiThread(() -> {
                 boolean verified = result.contains("FORMAT_VERIFIED=YES");
                 status.setText((verified ? "FORMAT VERIFIED:\n" : "FORMAT NOT VERIFIED — DO NOT ASSUME SUCCESS:\n") + result + "\nFull output: /sdcard/Download/N100-SD-format-log.txt");
