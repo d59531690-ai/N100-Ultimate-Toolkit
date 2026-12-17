@@ -122,10 +122,10 @@ public class SdCardManagerActivity extends Activity {
             "if [ -x /system/bin/newfs_msdos ]; then /system/bin/newfs_msdos -F 32 -L N100SD \"$PART\"; elif [ -x /data/data/com.termux/files/usr/bin/mkfs.fat ]; then /data/data/com.termux/files/usr/bin/mkfs.fat -F 32 -n N100SD \"$PART\"; else echo 'STOP: no FAT32 formatter found'; exit 27; fi\n" +
             "echo '=== VERIFY FILESYSTEM AND LABEL ==='\n" +
             "if [ -x /data/data/com.termux/files/usr/bin/blkid ]; then BLKID=/data/data/com.termux/files/usr/bin/blkid; elif [ -x /system/bin/blkid ]; then BLKID=/system/bin/blkid; else echo 'STOP: blkid verification tool missing'; exit 28; fi\n" +
-            "TYPE=$(\\"$BLKID\\" -o value -s TYPE \\"$PART\\" 2>/dev/null || true)\n" +
-            "LABEL=$(\\"$BLKID\\" -o value -s LABEL \\"$PART\\" 2>/dev/null || true)\n" +
-            "echo \\"Detected TYPE=$TYPE LABEL=$LABEL\\"\n" +
-            "[ \\"$TYPE\\" = 'vfat' ] && [ \\"$LABEL\\" = 'N100SD' ] || { echo 'FORMAT_VERIFIED=NO'; echo 'STOP: FAT32/label verification failed'; exit 29; }\n" +
+            "TYPE=$(\"$BLKID\" -o value -s TYPE \"$PART\" 2>/dev/null || true)\n" +
+            "LABEL=$(\"$BLKID\" -o value -s LABEL \"$PART\" 2>/dev/null || true)\n" +
+            "echo \"Detected TYPE=$TYPE LABEL=$LABEL\"\n" +
+            "[ \"$TYPE\" = 'vfat' ] && [ \"$LABEL\" = 'N100SD' ] || { echo 'FORMAT_VERIFIED=NO'; echo 'STOP: FAT32/label verification failed'; exit 29; }\n" +
             "echo '=== REMOUNT CARD THROUGH ANDROID ==='\n" +
             "sm mount public:179,1\n" +
             "sleep 3\n" +
@@ -139,6 +139,7 @@ public class SdCardManagerActivity extends Activity {
             rootScript +
             "N100_SD_ROOT_SCRIPT\n" +
             "chmod 700 \"$HOME/n100_sd_format_root.sh\"\n" +
+            "set +e\n" +
             "su -c 'PATH=/data/data/com.termux/files/usr/bin:/system/bin:/system/xbin sh /data/data/com.termux/files/home/n100_sd_format_root.sh'\n" +
             "FORMAT_RC=$?\n" +
             "echo '===== FORMAT LOG ====='\n" +
