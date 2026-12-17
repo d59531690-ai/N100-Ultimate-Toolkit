@@ -160,8 +160,10 @@ public class SdCardManagerActivity extends Activity {
         new Thread(() -> {
             String result = runRoot(formatScript());
             runOnUiThread(() -> {
-                status.setText("Format result:\n" + result);
-                Toast.makeText(this, "Format command completed. Review the result.", Toast.LENGTH_LONG).show();
+                boolean verified = result.contains("FORMAT_VERIFIED=YES");
+                status.setText((verified ? "FORMAT VERIFIED:\n" : "FORMAT NOT VERIFIED — DO NOT ASSUME SUCCESS:\n") + result + "\nFull output: /sdcard/Download/N100-SD-format-log.txt");
+                ToolkitApplication.logEvent(this, verified ? "SD format verified by filesystem type and label." : "SD format NOT verified. Output: " + result);
+                Toast.makeText(this, verified ? "FAT32 format verified." : "Format not verified. Check diagnostic log.", Toast.LENGTH_LONG).show();
             });
         }).start();
     }
@@ -196,12 +198,20 @@ public class SdCardManagerActivity extends Activity {
             intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
             intent.putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0");
             startService(intent);
-            Toast.makeText(this, "Command sent to Termux. Review its terminal output.", Toast.LENGTH_LONG).show();
+            ToolkitApplication.logEvent(this, "Termux RUN_COMMAND service started for SD format script.");
+            Toast.makeText(this, "Termux command started. Check diagnostic output before assuming success.", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
+            ToolkitApplication.logEvent(this, "Termux RUN_COMMAND failed to start; permission or service error.", e);
             new AlertDialog.Builder(this).setTitle("Termux command failed to start")
-                .setMessage(e.toString() + "\nCheck Termux installation, Run Commands permission, and allow-external-apps=true.")
+                .setMessage(e.toString() + "\nOpen Android Settings > Apps > N100 Ultimate Toolkit > Permissions and grant Termux Run Commands if available. In Termux, set allow-external-apps=true in ~/.termux/termux.properties, then run termux-reload-settings.")
                 .setPositiveButton("OK", null).show();
         }
+    }
+
+    private void copyCommands(String value) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("N100 SD commands", value));
+        Toast.makeText(this, "Commands copied. Paste into Termux.", Toast.LENGTH_LONG).show();
     }
 
     private String shellQuote(String value) {
@@ -359,6 +369,7 @@ public class SdCardManagerActivity extends Activity {
             output.append("Exit code: ").append(exit);
             return output.toString();
         } catch (Exception e) {
+            ToolkitApplication.logEvent(this, "Root command execution failed.", e);
             return "Root command error: " + e;
         } finally { if (process != null) process.destroy(); }
     }
