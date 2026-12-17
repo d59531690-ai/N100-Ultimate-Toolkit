@@ -111,7 +111,7 @@ public class SdCardManagerActivity extends Activity {
     }
 
     private String formatScript() {
-        return "set -Eeuo pipefail\n" +
+        return "set -eu\n" +
             "LOG='/sdcard/Download/N100-SD-format-log.txt'\n" +
             "mkdir -p /sdcard/Download\n" +
             "exec > >(tee -a \"$LOG\") 2>&1\n" +
