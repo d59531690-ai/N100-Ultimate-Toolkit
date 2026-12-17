@@ -49,7 +49,11 @@ public class MainActivity extends Activity {
         usbResult = info("USB devices", "Not scanned yet");
         addButton("SCAN USB DEVICES", v -> scanUsb());
 
-        section("EXTERNAL SD CARD");\n        paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a verified FAT32 format action and a SAF folder browser/deleter.");\n        addButton("OPEN SD CARD MANAGER", v -> startActivity(new Intent(this, SdCardManagerActivity.class)));\n\n        section("ROOT CHECK — CONTROLLER ONLY");
+        section("EXTERNAL SD CARD");
+        paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a verified FAT32 format action and a SAF folder browser/deleter.");
+        addButton("OPEN SD CARD MANAGER", v -> startActivity(new Intent(this, SdCardManagerActivity.class)));
+
+        section("ROOT CHECK — CONTROLLER ONLY");
         rootResult = info("Root status", "Not checked");
         addButton("CHECK ROOT ACCESS", v -> checkRoot());
 
