@@ -56,7 +56,11 @@ public class MainActivity extends Activity {
 
         section("EXTERNAL SD CARD");
         paragraph("Open the SD Card Manager for the external card identified by UUID 5B1E-858F. It includes a verified FAT32 format action and a SAF folder browser/deleter.");
-        addButton("OPEN SD CARD MANAGER", v -> {\n            try { startActivity(new Intent(this, SdCardManagerActivity.class)); }\n            catch (Exception e) { Toast.makeText(this, "SD Card Manager launch failed: " + e, Toast.LENGTH_LONG).show(); }\n        });\n        addButton("EXPORT ERROR LOG (.TXT) TO PICKED LOCATION", v -> exportErrorLog());
+        addButton("OPEN SD CARD MANAGER", v -> {
+            try { startActivity(new Intent(this, SdCardManagerActivity.class)); }
+            catch (Exception e) { Toast.makeText(this, "SD Card Manager launch failed: " + e, Toast.LENGTH_LONG).show(); }
+        });
+        addButton("EXPORT ERROR LOG (.TXT) TO PICKED LOCATION", v -> exportErrorLog());
 
         section("ROOT CHECK — CONTROLLER ONLY");
         rootResult = info("Root status", "Not checked");
