@@ -149,10 +149,13 @@ public class SdCardManagerActivity extends Activity {
 
     private String deleteCommandBlock(String input) {
         String q = shellQuote(input);
-        return "set -eu\n" +
-            "pkg install -y coreutils\n" +
+        String rootScript =
+            "set -eu\n" +
+            "LOG='/data/data/com.termux/files/home/N100-SD-delete-log.txt'\n" +
+            "exec > \"$LOG\" 2>&1\n" +
             "CARD_UUID='5B1E-858F'\n" +
             "INPUT=" + q + "\n" +
+            "sm list-volumes all | grep -q '^public:179,1 .*5B1E-858F$' || { echo 'STOP: expected SD card UUID is not mounted by Android'; exit 41; }\n" +
             "BASE='/mnt/media_rw/5B1E-858F'\n" +
             "if ! grep -Fq ' /mnt/media_rw/5B1E-858F ' /proc/mounts; then BASE='/storage/5B1E-858F'; fi\n" +
             "case \"$INPUT\" in\n" +
@@ -161,17 +164,17 @@ public class SdCardManagerActivity extends Activity {
             "esac\n" +
             "case \"$TARGET\" in\n" +
             "  /mnt/media_rw/$CARD_UUID/*|/storage/$CARD_UUID/*|/mnt/user/0/$CARD_UUID/*) ;;\n" +
-            "  *) echo 'STOP: target is not inside the specified SD card'; exit 41 ;;\n" +
+            "  *) echo 'STOP: target is not inside the specified SD card'; exit 42 ;;\n" +
             "esac\n" +
-            "[ -d \"$TARGET\" ] || { echo 'STOP: folder does not exist'; exit 42; }\n" +
-            "[ ! -L \"$TARGET\" ] || { echo 'STOP: symbolic-link targets are not allowed'; exit 43; }\n" +
+            "[ -d \"$TARGET\" ] || { echo 'STOP: folder does not exist'; exit 43; }\n" +
+            "[ ! -L \"$TARGET\" ] || { echo 'STOP: symbolic-link targets are not allowed'; exit 44; }\n" +
             "CANON_TARGET=$(readlink -f \"$TARGET\")\n" +
             "case \"$CANON_TARGET\" in\n" +
             "  /mnt/media_rw/$CARD_UUID/*|/storage/$CARD_UUID/*|/mnt/user/0/$CARD_UUID/*) ;;\n" +
-            "  *) echo 'STOP: resolved path escaped the SD card'; exit 44 ;;\n" +
+            "  *) echo 'STOP: resolved path escaped the SD card'; exit 45 ;;\n" +
             "esac\n" +
             "case \"$CANON_TARGET\" in\n" +
-            "  /mnt/media_rw/$CARD_UUID|/storage/$CARD_UUID|/mnt/user/0/$CARD_UUID) echo 'STOP: card root cannot be deleted'; exit 45 ;;\n" +
+            "  /mnt/media_rw/$CARD_UUID|/storage/$CARD_UUID|/mnt/user/0/$CARD_UUID) echo 'STOP: card root cannot be deleted'; exit 46 ;;\n" +
             "esac\n" +
             "echo 'ONLY THIS FOLDER WILL BE DELETED:'\n" +
             "printf '%s\\n' \"$CANON_TARGET\"\n" +
@@ -179,8 +182,19 @@ public class SdCardManagerActivity extends Activity {
             "read CONFIRM\n" +
             "[ \"$CONFIRM\" = 'DELETE' ] || { echo 'Cancelled; nothing deleted'; exit 0; }\n" +
             "rm -rf -- \"$CANON_TARGET\"\n" +
-            "[ ! -e \"$CANON_TARGET\" ] || { echo 'ERROR: folder still exists'; exit 46; }\n" +
+            "[ ! -e \"$CANON_TARGET\" ] || { echo 'ERROR: folder still exists'; exit 47; }\n" +
             "echo 'DELETE_VERIFIED=YES'\n";
+        return "pkg install -y coreutils util-linux grep\n" +
+            "cat > \"$HOME/n100_delete_sd_folder_root.sh\" <<'N100_SD_DELETE_SCRIPT'\n" +
+            rootScript +
+            "N100_SD_DELETE_SCRIPT\n" +
+            "chmod 700 \"$HOME/n100_delete_sd_folder_root.sh\"\n" +
+            "set +e\n" +
+            "su -c 'PATH=/data/data/com.termux/files/usr/bin:/system/bin:/system/xbin sh /data/data/com.termux/files/home/n100_delete_sd_folder_root.sh'\n" +
+            "DELETE_RC=$?\n" +
+            "echo '===== FOLDER DELETE LOG ====='\n" +
+            "cat \"$HOME/N100-SD-delete-log.txt\" 2>/dev/null || true\n" +
+            "echo \"Root delete script exit code: $DELETE_RC\"\n";
     }
 
     private String shellQuote(String value) {
