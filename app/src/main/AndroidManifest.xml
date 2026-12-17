@@ -1,9 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />\n    <queries><package android:name="com.termux" /></queries>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
     <application
+        android:name=".ToolkitApplication"
         android:allowBackup="false"
         android:label="N100 Ultimate Toolkit"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".SdCardManagerActivity"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
