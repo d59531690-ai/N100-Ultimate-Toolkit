@@ -20,9 +20,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Map;
 
 public class MainActivity extends Activity {
+    private static final int REQUEST_EXPORT_LOG = 7101;
     private LinearLayout content;
     private TextView usbResult, rootResult;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -99,14 +104,14 @@ public class MainActivity extends Activity {
 
     private void exportErrorLog() {
         StringBuilder report = new StringBuilder();
-        report.append("N100 Ultimate Toolkit diagnostic/error log\\n");
-        report.append("Generated: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", java.util.Locale.US).format(new java.util.Date())).append("\\n");
-        report.append("App: N100 Ultimate Toolkit 7.0 (versionCode 7)\\n");
-        report.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\\n");
-        report.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\\n");
-        report.append("Fingerprint: ").append(Build.FINGERPRINT).append("\\n\\n");
+        report.append("N100 Ultimate Toolkit diagnostic/error log\n");
+        report.append("Generated: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", java.util.Locale.US).format(new java.util.Date())).append("\n");
+        report.append("App: N100 Ultimate Toolkit 7.0 (versionCode 7)\n");
+        report.append("Device: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+        report.append("Android: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
+        report.append("Fingerprint: ").append(Build.FINGERPRINT).append("\n\n");
         File crashFile = new File(getFilesDir(), "toolkit_error_log.txt");
-        report.append("===== STORED CRASH LOG =====\\n");
+        report.append("===== STORED CRASH LOG =====\n");
         if (crashFile.exists()) {
             try (FileInputStream in = new FileInputStream(crashFile);
                  ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -115,13 +120,13 @@ public class MainActivity extends Activity {
                 while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
                 report.append(out.toString("UTF-8"));
             } catch (Exception e) {
-                report.append("Unable to read crash log: ").append(e).append("\\n");
+                report.append("Unable to read crash log: ").append(e).append("\n");
             }
         } else {
-            report.append("No uncaught crash has been captured by this app yet.\\n");
+            report.append("No uncaught crash has been captured by this app yet.\n");
         }
-        report.append("\\n===== NOTES =====\\n");
-        report.append("This export contains app-captured uncaught exceptions and basic device information. It does not include unrestricted system logcat.\\n");
+        report.append("\n===== NOTES =====\n");
+        report.append("This export contains app-captured uncaught exceptions and basic device information. It does not include unrestricted system logcat.\n");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/plain");
