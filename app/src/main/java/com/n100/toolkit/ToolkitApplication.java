@@ -19,8 +19,8 @@ public class ToolkitApplication extends Application {
     public static synchronized void logEvent(Context context, String message, Throwable error) {
         try {
             File log = new File(context.getApplicationContext().getFilesDir(), "toolkit_error_log.txt");
-            StringBuilder record = new StringBuilder("\\n===== EVENT " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(new Date()) + " =====\\n");
-            record.append(message == null ? "Unspecified event" : message).append("\\n");
+            StringBuilder record = new StringBuilder("\n===== EVENT " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US).format(new Date()) + " =====\n");
+            record.append(message == null ? "Unspecified event" : message).append("\n");
             if (error != null) {
                 StringWriter sw = new StringWriter();
                 error.printStackTrace(new PrintWriter(sw));
